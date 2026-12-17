@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#087f6e">
+  <meta name="description" content="Mood, daily suggestions, personal posts and habit tracker in one simple productivity app.">
+  <title>Productive</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    :root{--green:#087f6e;--green2:#0aa889;--ink:#182522;--muted:#71817c;--bg:#f3f7f6;--line:#e7eeeb;--soft:#e8f5f1}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+    header{position:sticky;top:0;z-index:5;background:linear-gradient(115deg,#087f6e,#0aa889);color:#fff;padding:17px 18px calc(17px + env(safe-area-inset-top));box-shadow:0 3px 14px #064e3b22}
+    .head{max-width:720px;margin:auto;display:flex;align-items:center;justify-content:space-between}.brand{font-size:23px;font-weight:800;letter-spacing:.2px}.tag{font-size:12px;opacity:.85}
+    main{max-width:720px;margin:16px auto;padding:0 12px 35px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:17px;margin:0 0 14px;box-shadow:0 5px 18px #173d3210}
+    h2{font-size:17px;margin:0 0 13px} p{line-height:1.55}.muted{color:var(--muted);font-size:13px}
+    .moods{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.mood{border:1px solid var(--line);background:#f8fbfa;border-radius:13px;padding:13px 5px;font-size:14px;color:var(--ink)}.mood.active{border:2px solid var(--green2);background:var(--soft);font-weight:700}
+    .mood span{display:block;font-size:24px;margin-bottom:4px}.suggestion{margin-top:12px;background:var(--soft);border-radius:13px;padding:13px;font-size:14px;line-height:1.55;min-height:48px}
+    .tipline{font-size:15px;line-height:1.6}.btn{border:0;border-radius:12px;background:var(--green);color:#fff;font-size:15px;font-weight:650;padding:12px 15px;width:100%;margin-top:12px}.btn:active{transform:scale(.99)}.btn.secondary{background:#e8f5f1;color:var(--green)}
+    textarea,input{font:inherit;width:100%;border:1px solid #dce7e3;border-radius:12px;padding:12px;outline:none;background:#fff}textarea{min-height:94px;resize:vertical}textarea:focus,input:focus{border-color:var(--green2);box-shadow:0 0 0 3px #0aa88918}
+    .post{border-top:1px solid var(--line);padding:13px 0 2px;margin-top:13px;overflow-wrap:anywhere}.post:first-child{margin-top:0}.posthead{display:flex;justify-content:space-between;gap:8px}.post p{margin:8px 0;font-size:14px;white-space:pre-wrap}.advice{color:var(--green);font-size:13px;background:#f3faf7;padding:9px 11px;border-radius:10px}
+    .habits{display:grid;gap:9px}.habit{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--line);border-radius:12px;font-size:14px}.habit input{width:19px;height:19px;accent-color:var(--green)}.habit.done{background:#f0faf6;color:#688078}.progress{height:8px;background:#edf2f0;border-radius:20px;overflow:hidden;margin:12px 0 5px}.bar{height:100%;width:0;background:var(--green2);transition:width .2s}
+    .foot{text-align:center;color:var(--muted);font-size:12px;padding:4px 0 20px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#20332e;color:white;padding:10px 15px;border-radius:30px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}
+    @media(min-width:600px){main{padding-top:8px}.card{padding:20px}}
+  </style>
+</head>
+<body>
+<header><div class="head"><div><div class="brand">Productive</div><div class="tag">ছোট ছোট অভ্যাস, বড় পরিবর্তন</div></div><div aria-hidden="true">🌱</div></div></header>
+<main>
+  <section class="card">
+    <h2>আজ আপনার মুড কেমন?</h2>
+    <div class="moods" role="group" aria-label="মুড নির্বাচন">
+      <button class="mood" data-mood="good"><span>😊</span>ভালো</button>
+      <button class="mood" data-mood="low"><span>😔</span>মন খারাপ</button>
+      <button class="mood" data-mood="stress"><span>😣</span>চাপ</button>
+    </div>
+    <div class="suggestion" id="moodSuggestion" aria-live="polite">একটি মুড নির্বাচন করুন—আপনার জন্য ছোট্ট পরামর্শ আসবে।</div>
+  </section>
+
+  <section class="card">
+    <h2>আজকের ছোট্ট পরামর্শ</h2>
+    <p class="tipline" id="dailyTip">💡 আজ মাত্র ১০ মিনিট মনোযোগ দিয়ে একটি কাজ শুরু করুন। শুরু করাটাই সবচেয়ে গুরুত্বপূর্ণ।</p>
+    <button class="btn secondary" id="newTip">নতুন পরামর্শ চাই</button>
+  </section>
+
+  <section class="card">
+    <h2>মনের কথা লিখুন</h2>
+    <p class="muted">এখানে লেখা পোস্ট শুধু এই ডিভাইসেই থাকবে। এটি অনলাইন কমিউনিটি নয়।</p>
+    <textarea id="postText" maxlength="1000" placeholder="আজ কী নিয়ে ভাবছেন বা কোন সমস্যায় আছেন?"></textarea>
+    <button class="btn" id="addPost">পোস্ট যোগ করুন</button>
+    <div id="feed" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>দৈনিক Habit Tracker</h2>
+    <p class="muted" id="habitDate"></p>
+    <div class="habits" id="habits">
+      <label class="habit"><input type="checkbox" data-habit="water"> ৮ গ্লাস পানি পান</label>
+      <label class="habit"><input type="checkbox" data-habit="sleep"> ৭ ঘণ্টা ঘুম</label>
+      <label class="habit"><input type="checkbox" data-habit="study"> ৩০ মিনিট পড়াশোনা</label>
+      <label class="habit"><input type="checkbox" data-habit="phone"> অপ্রয়োজনীয় ফোন ব্যবহার কমানো</label>
+    </div>
+    <div class="progress"><div class="bar" id="progressBar"></div></div>
+    <p class="muted" id="progressText">০/৪টি অভ্যাস সম্পন্ন</p>
+  </section>
+  <div class="foot">আপনার অগ্রগতি এই ডিভাইসের ব্রাউজারে সংরক্ষিত থাকে।</div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const tips = [
+    "💡 আজ ১০ মিনিট হাঁটুন। একটু নড়াচড়া মনকে সতেজ করতে পারে।",
+    "💡 ঘুমানোর ৩০ মিনিট আগে ফোন দূরে রাখুন।",
+    "💡 আজ একজনের খোঁজ নিন বা ছোট কোনো সাহায্য করুন।",
+    "💡 আজ একটি নতুন বিষয় ১০ মিনিট শিখুন।",
+    "💡 বড় কাজকে ছোট ধাপে ভাগ করুন—শুধু প্রথম ধাপটি শেষ করুন।",
+    "💡 ২ মিনিট ধীরে শ্বাস নিন, তারপর সবচেয়ে জরুরি কাজটি বেছে নিন।",
+    "💡 আজ নিজের জন্য ১৫ মিনিট নিরিবিলি সময় রাখুন।"
+  ];
+  const moodTips = {
+    good:"💡 মুড ভালো আছে—এই সময়টায় দিনের সবচেয়ে গুরুত্বপূর্ণ কাজটি ২৫ মিনিট করুন।",
+    low:"💡 মন খারাপ থাকলে নিজেকে চাপ দেবেন না। একটু পানি পান করুন, ১০ মিনিট হাঁটুন বা বিশ্বাসের কাউকে বলুন।",
+    stress:"💡 কাজ থামিয়ে ধীরে শ্বাস নিন। তারপর কাজগুলো লিখে সবচেয়ে ছোট কাজটি দিয়ে শুরু করুন।"
+  };
+  const today = new Date().toLocaleDateString('en-CA');
+  const dateLabel = new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#habitDate').textContent = dateLabel;
+
+  function read(key, fallback){try{return JSON.parse(localStorage.getItem(key)) ?? fallback}catch{return fallback}}
+  function save(key,val){localStorage.setItem(key,JSON.stringify(val))}
+  function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+  document.querySelectorAll('.mood').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('.mood').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');$('#moodSuggestion').textContent=moodTips[btn.dataset.mood];
+    save('productive_mood',{date:today,mood:btn.dataset.mood});
+  }));
+  const savedMood=read('productive_mood',null);
+  if(savedMood?.date===today){const b=document.querySelector(`[data-mood="${savedMood.mood}"]`);if(b)b.click()}
+  $('#newTip').addEventListener('click',()=>{$('#dailyTip').textContent=tips[Math.floor(Math.random()*tips.length)]});
+  function renderPosts(){
+    const feed=$('#feed');feed.replaceChildren();
+    const posts=read('productive_posts',[]);
+    if(!posts.length){const p=document.createElement('p');p.className='muted';p.textContent='এখনো কোনো পোস্ট নেই। চাইলে আপনার প্রথম ভাবনাটি লিখুন।';feed.append(p);return}
+    posts.forEach(post=>{
+      const wrap=document.createElement('article');wrap.className='post';
+      const head=document.createElement('div');head.className='posthead';
+      const author=document.createElement('b');author.textContent='আপনি';
+      const time=document.createElement('span');time.className='muted';time.textContent=post.time;
+      head.append(author,time);
+      const body=document.createElement('p');body.textContent=post.text;
+      const advice=document.createElement('div');advice.className='advice';advice.textContent='💡 ছোট্ট পরামর্শ: সমস্যাটিকে ছোট ছোট ধাপে ভাগ করে আজ মাত্র ১০ মিনিটের জন্য শুরু করুন।';
+      wrap.append(head,body,advice);feed.append(wrap);
+    });
+  }
+  $('#addPost').addEventListener('click',()=>{
+    const value=$('#postText').value.trim();if(!value){toast('আগে কিছু লিখুন');return}
+    const posts=read('productive_posts',[]);
+    posts.unshift({text:value,time:new Date().toLocaleString('bn-BD',{dateStyle:'short',timeStyle:'short'})});
+    save('productive_posts',posts.slice(0,50));$('#postText').value='';renderPosts();toast('পোস্ট সংরক্ষণ হয়েছে');
+  });
+  function renderHabits(){
+    const saved=read('productive_habits',{});const day=saved.date===today?saved:{date:today,checks:{}};
+    document.querySelectorAll('[data-habit]').forEach(input=>{
+      input.checked=!!day.checks?.[input.dataset.habit];
+      input.closest('.habit').classList.toggle('done',input.checked);
+    });
+    const count=document.querySelectorAll('[data-habit]:checked').length;
+    $('#progressBar').style.width=(count/4*100)+'%';
+    $('#progressText').textContent=`${count.toLocaleString('bn-BD')}/৪টি অভ্যাস সম্পন্ন`;
+    save('productive_habits',day);
+  }
+  document.querySelectorAll('[data-habit]').forEach(input=>input.addEventListener('change',()=>{
+    const saved=read('productive_habits',{});const day=saved.date===today?saved:{date:today,checks:{}};
+    day.checks=day.checks||{};day.checks[input.dataset.habit]=input.checked;save('productive_habits',day);renderHabits();
+  }));
+  renderPosts();renderHabits();
+
+  if('serviceWorker' in navigator && location.protocol!=='file:'){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
